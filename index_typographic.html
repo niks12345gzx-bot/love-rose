@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#030206">
+<title>Для тебя</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030206}
+canvas{display:block;width:100%;height:100%}
+.caption{position:fixed;left:0;right:0;bottom:max(28px,env(safe-area-inset-bottom));text-align:center;color:#ffb5ce;font:12px Arial,sans-serif;letter-spacing:.32em;text-transform:uppercase;text-shadow:0 0 8px #ff174f,0 0 24px #ff174f;opacity:.82;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="art"></canvas><div class="caption">я тебя люблю</div>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+(()=>{
+ const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();}
+ const canvas=document.getElementById('art'),ctx=canvas.getContext('2d',{alpha:false});
+ let W,H,D,cx,cy,scale,points=[],last=0,angle=0;
+ const words=['я тебя люблю','ты моё счастье','любимая','навсегда','ты — мой мир','только ты','моя любовь','для тебя'];
+ const palette=['#ff315f','#ff557c','#ff789b','#ffc0d0','#e91e52','#ff9eb6'];
+ const rand=(n)=>{let x=Math.sin(n*127.1+19.7)*43758.5453;return x-Math.floor(x)};
+ function heart(x,y){
+   // Classic heart silhouette normalized to roughly [-1,1]
+   const X=x, Y=y;
+   return Math.pow(X*X+Y*Y-1,3)-X*X*Y*Y*Y<=0;
+ }
+ function make(){
+  D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+  canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);
+  ctx.setTransform(D,0,0,D,0,0);
+  cx=W/2;cy=H*.47;scale=Math.min(W*.39,H*.31);
+  points=[];
+  // Dense rows of tiny romantic phrases, clipped to a heart silhouette.
+  let id=0;
+  for(let y=-.98;y<=.78;y+=.044){
+   for(let x=-1.05;x<=1.05;x+=.105){
+    if(heart(x,y) && rand(id+Math.round(y*1000))>.12){
+      points.push({x:x*scale,y:y*scale,word:words[Math.floor(rand(id+4)*words.length)],
+       color:palette[Math.floor(rand(id+9)*palette.length)],size:5.4+rand(id+12)*1.5,
+       phase:rand(id+30)*Math.PI*2,id});
+    } id++;
+   }
+  }
+ }
+ function frame(t){
+  if(!last)last=t;const dt=Math.min((t-last)/1000,.04);last=t;
+  angle+=dt*.17;
+  ctx.fillStyle='#030206';ctx.fillRect(0,0,W,H);
+  // Soft red halo behind the typographic silhouette.
+  const halo=ctx.createRadialGradient(cx,cy,scale*.05,cx,cy,scale*1.35);
+  halo.addColorStop(0,'rgba(255,20,75,.16)');halo.addColorStop(.55,'rgba(110,0,35,.07)');halo.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=halo;ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(angle);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const p of points){
+    const pulse=.68+.32*(.5+.5*Math.sin(t*.0018+p.phase));
+    ctx.globalAlpha=pulse;
+    ctx.fillStyle=p.color;ctx.shadowColor=p.color;ctx.shadowBlur=2.5;
+    ctx.font=`${p.size}px Georgia,serif`;
+    ctx.fillText(p.word,p.x,p.y);
+  }
+  ctx.restore();ctx.globalAlpha=1;ctx.shadowBlur=0;
+  // A few restrained glints around the shape.
+  for(let i=0;i<24;i++){
+   const a=i*2.399+t*.000035,r=scale*(1.04+(i%5)*.045);
+   const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r*.78;
+   ctx.globalAlpha=.16+.25*(.5+.5*Math.sin(t*.002+i));
+   ctx.fillStyle=i%3?'#ff8ca9':'#fff0f4';
+   ctx.beginPath();ctx.arc(x,y,.65+(i%2)*.65,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=1;requestAnimationFrame(frame);
+ }
+ addEventListener('resize',make,{passive:true});make();requestAnimationFrame(frame);
+})();
+</script>
+</body></html>
