@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#050008">
+<title>Для тебя</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050008}canvas{display:block;width:100%;height:100%}.message{position:fixed;left:0;right:0;bottom:max(28px,env(safe-area-inset-bottom));text-align:center;color:#ffd2e4;font:15px Arial;letter-spacing:.18em;text-shadow:0 0 8px #ff3c91,0 0 22px #ff3c91;pointer-events:none}.loading{position:fixed;inset:0;display:grid;place-items:center;color:#ff9ac4;font:12px Arial;letter-spacing:.2em;pointer-events:none;transition:opacity .6s}
+</style>
+</head>
+<body>
+<div class="loading" id="loading">ДЛЯ ТЕБЯ…</div><div class="message">я тебя люблю</div>
+<canvas id="scene"></canvas>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+(()=>{
+ const tg=window.Telegram&&window.Telegram.WebApp;if(tg){tg.ready();tg.expand();}
+ const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d',{alpha:false});
+ const art=document.createElement('canvas'),ac=art.getContext('2d');
+ let w=0,h=0,dpr=1,cx=0,cy=0,spin=0,last=0;
+ const phrase='я тебя люблю',colors=['#ffb4d2','#ff6da9','#ffd9e9','#e83c83','#ff8fbd'];let petals=[];
+ function makePetals(){
+  petals=[];const s=Math.min(w,h);
+  const layers=[{n:13,rx:.29,ry:.25,len:.31,width:.19,tilt:-.18},{n:11,rx:.21,ry:.19,len:.26,width:.17,tilt:.02},{n:9,rx:.13,ry:.12,len:.21,width:.14,tilt:.2},{n:7,rx:.055,ry:.055,len:.16,width:.11,tilt:.4}];
+  layers.forEach((L,k)=>{for(let i=0;i<L.n;i++)petals.push({a:i/L.n*Math.PI*2+k*.31,rx:L.rx*s,ry:L.ry*s,len:L.len*s,W:L.width*s,k,phase:Math.random()*6.28});});
+ }
+ function paintPetal(p){
+  const a=p.a,px=Math.cos(a)*p.rx,py=Math.sin(a)*p.ry;
+  ac.save();ac.translate(cx+px,cy+py);ac.rotate(a+Math.PI/2+p.tilt);
+  const L=p.len,W=p.W;
+  ac.beginPath();ac.moveTo(0,0);ac.bezierCurveTo(-W,-L*.3,-W*.8,-L*.85,0,-L);ac.bezierCurveTo(W*.8,-L*.85,W,-L*.3,0,0);
+  const g=ac.createRadialGradient(0,-L*.48,2,0,-L*.48,L*.8);g.addColorStop(0,'rgba(255,230,242,.23)');g.addColorStop(.55,colors[(p.k+Math.floor(p.a*3))%5]+'66');g.addColorStop(1,'rgba(100,0,40,.12)');
+  ac.fillStyle=g;ac.fill();ac.strokeStyle='#ff8fbd99';ac.lineWidth=1;ac.stroke();
+  ac.textAlign='center';ac.textBaseline='middle';ac.shadowColor='#ff3b91';ac.shadowBlur=3;
+  const font=Math.max(7,Math.min(11,W*.027));ac.font=`bold ${font}px Arial`;
+  for(let r=1;r<14;r++){const u=r/14,half=W*Math.sin(Math.PI*u)*(.32+.68*u),y=-L*u,count=Math.max(1,Math.floor(half*2/52));
+   for(let j=0;j<count;j++){const x=count===1?0:-half+2*half*j/(count-1);ac.globalAlpha=.78;ac.fillStyle=(j+r)%8===0?'#fff4fa':colors[(p.k+1)%5];ac.fillText(phrase,x,y);}
+  }ac.restore();
+ }
+ function rebuild(){
+  dpr=Math.min(window.devicePixelRatio||1,1.5);w=innerWidth;h=innerHeight;cx=w/2;cy=h*.46;
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+  art.width=canvas.width;art.height=canvas.height;ac.setTransform(dpr,0,0,dpr,0,0);makePetals();
+  ac.clearRect(0,0,w,h);const glow=ac.createRadialGradient(cx,cy,4,cx,cy,Math.min(w,h)*.48);glow.addColorStop(0,'rgba(255,35,125,.19)');glow.addColorStop(1,'rgba(5,0,8,0)');ac.fillStyle=glow;ac.fillRect(0,0,w,h);
+  petals.sort((a,b)=>a.k-b.k).forEach(paintPetal);
+  ac.save();ac.translate(cx,cy);
+  for(let i=0;i<38;i++){const a=i*.57,r=3+i*1.15;ac.save();ac.translate(Math.cos(a)*r,Math.sin(a)*r);ac.rotate(a);ac.globalAlpha=.82;ac.fillStyle=i%4===0?'#fff0f7':'#ff6da9';ac.shadowColor='#ff2e88';ac.shadowBlur=5;ac.font='bold 9px Arial';ac.textAlign='center';ac.fillText(phrase,0,0);ac.restore();}ac.restore();
+ }
+ function draw(now){
+  if(!last)last=now;const dt=Math.min((now-last)/1000,.05);last=now;spin+=dt*.48;
+  ctx.fillStyle='#050008';ctx.fillRect(0,0,w,h);
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(spin);ctx.drawImage(art,-cx,-cy,w,h);ctx.restore();
+  // Небольшие отдельные искры поверх готового изображения.
+  for(let i=0;i<28;i++){const a=i*2.399+now*.00012,r=Math.min(w,h)*(.35+(i%7)*.018),x=cx+Math.cos(a)*r,y=cy+Math.sin(a*1.17)*r*.72;ctx.globalAlpha=.12+.22*(.5+.5*Math.sin(now*.002+i));ctx.fillStyle='#ffb4d2';ctx.beginPath();ctx.arc(x,y,1+(i%3)*.35,0,Math.PI*2);ctx.fill();}
+  ctx.globalAlpha=1;requestAnimationFrame(draw);
+ }
+ rebuild();addEventListener('resize',rebuild,{passive:true});setTimeout(()=>{const e=document.getElementById('loading');if(e)e.style.opacity='0';},900);requestAnimationFrame(draw);
+})();
+</script>
+</body></html>
